@@ -85,7 +85,30 @@ header{position:sticky;top:0;z-index:20;background:var(--bg);color:#fff;padding:
 .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%) translateY(20px);background:#263238;color:#e0f2f1;font-size:13.5px;padding:10px 20px;border-radius:999px;opacity:0;transition:.25s;z-index:50;pointer-events:none;border:1px solid #37474f}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .foot{max-width:760px;margin:6px auto 30px;padding:0 14px;font-size:11.5px;color:var(--txt3);text-align:center}
+.gate{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:22px}
+.gate.hidden{display:none}
+.gatecard{max-width:400px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:34px 26px;text-align:center;animation:fadeUp .3s ease}
+.gatestar{font-size:52px;line-height:1;animation:twinkle 1.6s ease infinite}
+@keyframes twinkle{0%,100%{transform:scale(1)}50%{transform:scale(1.15) rotate(8deg)}}
+.gatetitle{font-size:20px;font-weight:800;color:#f5f5f5;margin:16px 0 6px}
+.gatesub{font-size:13.5px;color:var(--txt2);line-height:1.8;margin-bottom:22px}
+.gatebtn{display:block;width:100%;border-radius:12px;padding:13px 0;font-size:15px;font-weight:700;cursor:pointer;text-decoration:none;margin-bottom:12px;transition:.15s}
+.gatebtn.star{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#231a05;border:0}
+.gatebtn.star:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(245,158,11,.35)}
+.gatebtn.enter{background:var(--card2);color:var(--txt);border:1.5px solid var(--accent)}
+.gatebtn.enter:hover{background:rgba(38,166,154,.12)}
+.gatenote{font-size:11.5px;color:var(--txt3);margin-top:4px}
 </style></head><body>
+<div class="gate hidden" id="starGate">
+  <div class="gatecard">
+    <div class="gatestar">⭐</div>
+    <div class="gatetitle">习概题库 · 在线刷题</div>
+    <div class="gatesub">整理自 20 套模拟试卷 · 895 题<br>觉得有用的话，先去给作者点个<br>GitHub ⭐ Star 支持一下吧～</div>
+    <a class="gatebtn star" href="https://github.com/Seaset-day/xigai-quiz" target="_blank" rel="noopener">⭐ 点 Star 支持一下</a>
+    <div class="gatebtn enter" onclick="enterQuiz()">已点 Star，进入刷题 →</div>
+    <div class="gatenote">点过一次后以后打开不再显示 · 也可以直接进入</div>
+  </div>
+</div>
 <header>
   <div class="htop"><h1>习概题库 · <em>在线刷题</em></h1><div class="hbtns"><button class="backbtn" id="backBtn" onclick="goBack()" title="返回上一题">↩ 上一题</button><button class="reset" onclick="resetAll()">重置进度</button></div></div>
   <div class="prog" id="progText"></div>
@@ -347,5 +370,18 @@ function resetAll(){
   if(!confirm('确定清空所有刷题记录（会了/模糊/不会）吗？')) return;
   state.ratings = {}; state.pos = 0; save(); render();
 }
+function gateSetup(){
+  let done = false;
+  try{ done = localStorage.getItem('xigai_starred') === '1'; }catch(e){}
+  const g = document.getElementById('starGate');
+  if(!done && g) g.classList.remove('hidden');
+}
+function enterQuiz(){
+  try{ localStorage.setItem('xigai_starred','1'); }catch(e){}
+  const g = document.getElementById('starGate');
+  if(g) g.classList.add('hidden');
+  showToast('欢迎开始刷题 📖');
+}
+gateSetup();
 render();
 </script></body></html>
