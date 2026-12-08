@@ -24,7 +24,7 @@ header{position:sticky;top:0;z-index:20;background:var(--bg);color:#fff;padding:
 .chip:hover{border-color:#3a3a3a;color:var(--txt)}
 .chip.on{background:rgba(38,166,154,.16);color:var(--accent-l);border-color:var(--accent);font-weight:700}
 .wrap{max-width:760px;margin:0 auto;padding:16px 14px}
-.card{background:var(--card);border-radius:16px;padding:20px;border:1px solid #242424;animation:fadeUp .25s ease}
+.card{background:var(--card);border-radius:16px;padding:20px;border:1px solid #242424}
 @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .pstat{font-size:12.5px;color:var(--accent-l);background:rgba(38,166,154,.1);border:1px solid rgba(38,166,154,.3);border-radius:10px;padding:8px 12px;margin-bottom:14px;line-height:1.7}
 .tbadge{display:inline-block;font-size:11.5px;padding:2px 10px;border-radius:8px;margin-right:6px;vertical-align:middle;font-weight:600}
@@ -156,7 +156,7 @@ function rateAndNext(v){
     msg = arr.length ? '已掌握，移出错题本 ✓' : '错题本已清空 🎉';
   }
   showToast(msg);
-  setTimeout(function(){ state.pos = nextPos; sel = {}; revealed = {}; save(); render(); }, 300);
+  state.pos = nextPos; sel = {}; revealed = {}; optOrder = {}; save(); render();
 }
 function goBack(){ if(state.mode==='practice'){ move(-1); } }
 function setMode(m){ state.mode=m; save();
@@ -168,7 +168,21 @@ function setMode(m){ state.mode=m; save();
 function render(){ updateProg(); renderFilters(); if(state.mode==='practice') renderPractice(); else renderBrowse(); }
 
 /* ---------- 刷题模式 ---------- */
-let sel = {};      // no -> [选中的字母]
+let sel = {};      // no -> [选中的原始字母]
+let optOrder = {}; // no -> 乱序后的展示模型(每次进入题目重新打乱)
+function dispModel(d){
+  if(optOrder[d.no]) return optOrder[d.no];
+  const Ls = Object.keys(d.opts);
+  for(let i=Ls.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=Ls[i]; Ls[i]=Ls[j]; Ls[j]=t; }
+  const m = Ls.map(function(o,i){ return {dl:'ABCDEFG'[i], orig:o, text:d.opts[o]}; });
+  optOrder[d.no] = m;
+  return m;
+}
+function ansDisp(d){
+  if(d.type==='判断') return d.ans;
+  const m = dispModel(d);
+  return d.ans.split('').map(function(o){ const it = m.find(function(x){return x.orig===o;}); return it?it.dl:o; }).join('');
+}
 let revealed = {}; // no -> bool
 function renderPractice(){
   const arr = filtered();
@@ -195,41 +209,42 @@ function renderPractice(){
   if(d.type==='单选' || d.type==='多选'){
     const my = sel[d.no]||[];
     const rev = revealed[d.no];
-    for(const L of Object.keys(d.opts)){
+    const model = dispModel(d);
+    for(const it of model){
       let cls = 'opt';
-      if(my.includes(L)) cls += ' sel';
+      if(my.includes(it.orig)) cls += ' sel';
       if(rev){
         cls = 'opt dis';
-        if(L===d.ans) cls += ' right';
-        else if(my.includes(L)) cls += ' wrong';
+        if(d.ans.includes(it.orig)) cls += ' right';
+        else if(my.includes(it.orig)) cls += ' wrong';
       }
-      inner += `<div class="${cls}" onclick="pickOpt('${d.no}','${L}')"><b>${L}.</b> ${esc(d.opts[L])}</div>`;
+      inner += `<div class="${cls}" onclick="pickOpt('${d.no}','${it.orig}')"><b>${it.dl}.</b> ${esc(it.text)}</div>`;
     }
     if(d.type==='多选' && !revealed[d.no]){
       inner += `<div class="nav" style="margin-top:6px"><button onclick="confirmMulti('${d.no}')">确认答案</button></div>`;
     }
     const shown = revealed[d.no];
-    inner += `<div class="ansbox ${shown?'show':''}"><div class="anslab">正确答案：${esc(d.ans)}${multiHint(d)}</div>`;
+    inner += `<div class="ansbox ${shown?'show':''}"><div class="anslab">正确答案：${esc(ansDisp(d))}${multiHint(d)}</div>`;
     inner += `<div class="anspaper">${esc(d.papers)}</div></div>`;
     if(!shown) inner += `<div class="nav"><button onclick="reveal('${d.no}')">直接看答案</button></div>`;
   } else if(d.type==='判断'){
     const my = sel[d.no]||[];
     const rev = revealed[d.no];
     inner += `<div class="judge">`;
-    for(const L of ['A','B']){
-      const label = L==='A'?'对':'错';
+    const jm = dispModel(d);
+    for(const it of jm){
       let cls = 'opt';
-      if(my.includes(L)) cls += ' sel';
+      if(my.includes(it.orig)) cls += ' sel';
       if(rev){
         cls = 'opt dis';
-        if(L===d.ans || (L==='A'&&d.ans==='对') || (L==='B'&&d.ans==='错')) cls += ' right';
-        else if(my.includes(L)) cls += ' wrong';
+        if(d.opts[it.orig]===d.ans) cls += ' right';
+        else if(my.includes(it.orig)) cls += ' wrong';
       }
-      inner += `<div class="${cls}" onclick="pickJudge('${d.no}','${L}')">${label}</div>`;
+      inner += `<div class="${cls}" onclick="pickJudge('${d.no}','${it.orig}')">${esc(it.text)}</div>`;
     }
     inner += `</div>`;
     const shown = revealed[d.no];
-    inner += `<div class="ansbox ${shown?'show':''}"><div class="anslab">正确答案：${esc(d.ans)}</div><div class="anspaper">${esc(d.papers)}</div></div>`;
+    inner += `<div class="ansbox ${shown?'show':''}"><div class="anslab">正确答案：${esc(ansDisp(d))}</div><div class="anspaper">${esc(d.papers)}</div></div>`;
     if(!shown) inner += `<div class="nav"><button onclick="reveal('${d.no}')">直接看答案</button></div>`;
   } else {
     const shown = revealed[d.no];
@@ -250,7 +265,7 @@ function renderPractice(){
   window.DATA_AT_POS = d;
   window.scrollTo(0,0);
 }
-function multiHint(d){ return d.type==='多选' ? '　<span style="color:#98a1ad;font-weight:400">（多选：'+d.ans.split('').join('、')+'）</span>' : ''; }
+function multiHint(d){ return d.type==='多选' ? '　<span style="color:#9aa3b0;font-weight:400">（多选：'+ansDisp(d).split('').join('、')+'）</span>' : ''; }
 function pickOpt(no, L){
   const d = DATA.find(x=>x.no==no);
   if(revealed[no]) return;
@@ -274,16 +289,15 @@ function pickJudge(no, L){
   if(revealed[no]) return;
   const d = DATA.find(x=>x.no==no);
   sel[no]=[L]; revealed[no]=true;
-  const my = (L==='A'?'对':'错');
-  if(my !== d.ans) markWrong(d);
+  if(d.opts[L] !== d.ans) markWrong(d);
   render();
 }
 function reveal(no){ revealed[no]=true; render(); }
-function move(dv){ state.pos += dv; sel={}; revealed={}; save(); render(); }
+function move(dv){ state.pos += dv; sel={}; revealed={}; optOrder={}; save(); render(); }
 function jumpTo(){
   const v = parseInt(document.getElementById('jumpInput').value);
   const arr = filtered();
-  if(v>=1 && v<=arr.length){ state.pos = v-1; sel={}; revealed={}; save(); render(); }
+  if(v>=1 && v<=arr.length){ state.pos = v-1; sel={}; revealed={}; optOrder={}; save(); render(); }
 }
 
 /* ---------- 浏览模式 ---------- */
