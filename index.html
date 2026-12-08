@@ -2,72 +2,91 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>习概题库 · 在线刷题</title>
 <style>
-:root{--blue:#1e88e5;--blue-d:#1565c0;--bg:#f2f4f7;--card:#fff;--ok:#19a974;--mid:#f5a623;--no:#e0533d;--line:#e6e9ee;--green:#1e8e3e}
+:root{--blue:#2563eb;--blue-d:#1d4ed8;--bg:#eef2f8;--card:#fff;--ok:#10b981;--mid:#f59e0b;--no:#ef4444;--line:#e5e9f2;--green:#1e8e3e}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:var(--bg);color:#222}
-header{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,var(--blue),var(--blue-d));color:#fff;padding:12px 16px 10px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+body{margin:0;font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:var(--bg);color:#1f2937}
+body::before,body::after{content:"";position:fixed;z-index:-1;border-radius:50%;filter:blur(70px);opacity:.35;pointer-events:none}
+body::before{width:520px;height:520px;left:-160px;top:-140px;background:radial-gradient(circle,#93c5fd,transparent 65%)}
+body::after{width:560px;height:560px;right:-180px;bottom:-180px;background:radial-gradient(circle,#a7f3d0,transparent 65%)}
+header{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;padding:12px 16px 10px;box-shadow:0 4px 16px rgba(29,78,216,.25)}
 .htop{display:flex;align-items:center;justify-content:space-between}
-.htop h1{font-size:17px;margin:0;font-weight:600}
+.htop h1{font-size:17px;margin:0;font-weight:700;letter-spacing:.5px}
+.hbtns{display:flex;gap:8px}
+.backbtn,.reset{font-size:12.5px;padding:5px 12px;border-radius:10px;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.35);cursor:pointer;transition:.15s}
+.backbtn:hover,.reset:hover{background:rgba(255,255,255,.32)}
 .prog{font-size:12px;opacity:.95;margin-top:2px}
-.bar{height:5px;background:rgba(255,255,255,.3);border-radius:3px;margin-top:8px;overflow:hidden}
-.bar>i{display:block;height:100%;background:#fff;width:0;transition:.3s}
+.bar{height:6px;background:rgba(255,255,255,.25);border-radius:4px;margin-top:8px;overflow:hidden}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#fff,#bfdbfe);width:0;transition:.35s}
 .modesw{display:flex;gap:8px;margin-top:10px}
-.mchip{flex:1;text-align:center;font-size:13px;padding:6px 0;border-radius:14px;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.35);cursor:pointer}
-.mchip.on{background:#fff;color:var(--blue-d);font-weight:700}
-.filters{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-.chip{font-size:12.5px;padding:4px 11px;border-radius:14px;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.35);cursor:pointer;user-select:none}
-.chip.on{background:#fff;color:var(--blue-d);font-weight:600}
-.wrap{max-width:760px;margin:0 auto;padding:14px}
-.card{background:var(--card);border-radius:12px;padding:18px;box-shadow:0 1px 6px rgba(0,0,0,.06)}
-.pstat{font-size:12.5px;color:#1565c0;background:#eaf3ff;border:1px solid #cfe2fb;border-radius:8px;padding:8px 11px;margin-bottom:12px;line-height:1.7}.pstat b{color:#c0392b}
-.tbadge{display:inline-block;font-size:11.5px;padding:2px 9px;border-radius:10px;margin-right:6px;vertical-align:middle}
-.t-单选{background:#eaf3ff;color:#1565c0}.t-多选{background:#f3eaff;color:#7b3ff2}.t-判断{background:#fff6e8;color:#c77b00}.t-论述{background:#e9f9ef;color:#199a5c}
-.qno{font-size:12px;color:#98a1ad;margin-left:6px}
-.qstem{font-size:16px;line-height:1.75;margin:10px 0 4px;font-weight:600}
-.qmat{font-size:14.5px;line-height:1.8;color:#444;background:#f7f9fb;border-left:3px solid #cfe2fb;padding:10px 12px;border-radius:0 8px 8px 0;margin:10px 0;white-space:pre-wrap}
-.qmat b{color:#1565c0}
-.qask{font-size:15px;line-height:1.8;margin:8px 0;color:#333}
-.opt{border:1.5px solid var(--line);border-radius:10px;padding:11px 13px;margin:9px 0;font-size:15px;line-height:1.65;cursor:pointer;transition:.15s;user-select:none}
-.opt:hover{border-color:#bcd7f5;background:#f6faff}
-.opt.sel{border-color:var(--blue);background:#eaf3ff}
-.opt.right{border-color:var(--ok);background:#eafaF3;color:#0b7a4b;font-weight:600}
-.opt.wrong{border-color:var(--no);background:#fdf0ee;color:#b03a26;font-weight:600}
-.opt.dis{pointer-events:none;opacity:.92}
+.mchip{flex:1;text-align:center;font-size:13.5px;padding:7px 0;border-radius:999px;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.35);cursor:pointer;transition:.15s}
+.mchip.on{background:#fff;color:var(--blue-d);font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.filters{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.chip{font-size:12.5px;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.35);cursor:pointer;user-select:none;transition:.15s}
+.chip:hover{background:rgba(255,255,255,.3)}
+.chip.on{background:#fff;color:var(--blue-d);font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.wrap{max-width:760px;margin:0 auto;padding:16px 14px}
+.card{background:var(--card);border-radius:18px;padding:22px;box-shadow:0 6px 24px rgba(30,64,120,.08);border:1px solid #eef1f6;animation:fadeUp .28s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.pstat{font-size:12.5px;color:#1d4ed8;background:#eaf1ff;border:1px solid #cdddff;border-radius:10px;padding:8px 12px;margin-bottom:14px;line-height:1.7}
+.tbadge{display:inline-block;font-size:11.5px;padding:2px 10px;border-radius:999px;margin-right:6px;vertical-align:middle;font-weight:600}
+.t-单选{background:#eaf1ff;color:#1d4ed8}.t-多选{background:#f3e8ff;color:#7c3aed}.t-判断{background:#fef3c7;color:#b45309}.t-论述{background:#d1fae5;color:#047857}
+.qno{font-size:12px;color:#9aa3b0;margin-left:6px}
+.qstem{font-size:16.5px;line-height:1.8;margin:10px 0 6px;font-weight:700;color:#111827}
+.qmat{font-size:14.5px;line-height:1.85;color:#4b5563;background:#f6f8fc;border-left:3px solid #bfdbfe;padding:12px 14px;border-radius:0 10px 10px 0;margin:10px 0;white-space:pre-wrap}
+.qmat b{color:#1d4ed8}
+.qask{font-size:15px;line-height:1.8;margin:8px 0;color:#374151}
+.opt{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0;font-size:15px;line-height:1.7;cursor:pointer;transition:.16s;user-select:none;background:#fff}
+.opt b{color:var(--blue);margin-right:2px}
+.opt:hover{border-color:#93c5fd;background:#f4f8ff;transform:translateY(-1px);box-shadow:0 3px 10px rgba(37,99,235,.1)}
+.opt.sel{border-color:var(--blue);background:#eaf1ff}
+.opt.right{border-color:#34d399;background:#ecfdf5;color:#065f46}
+.opt.right b{color:#059669}
+.opt.wrong{border-color:#f87171;background:#fef2f2;color:#991b1b}
+.opt.wrong b{color:#dc2626}
+.opt.dis{pointer-events:none;transform:none;box-shadow:none}
 .judge{display:flex;gap:10px;margin:12px 0}
-.judge .opt{flex:1;text-align:center;font-size:16px;font-weight:600}
-.ansbox{margin-top:14px;border-top:1px dashed var(--line);padding-top:12px;display:none}
+.judge .opt{flex:1;text-align:center;font-size:16.5px;font-weight:700}
+.ansbox{margin-top:14px;border-top:1px dashed var(--line);padding-top:14px;display:none;animation:fadeUp .25s ease}
 .ansbox.show{display:block}
-.anslab{font-size:13px;color:var(--green);font-weight:700;margin-bottom:6px}
-.anstext{font-size:14.5px;line-height:1.85;color:#333;white-space:pre-wrap;background:#f4faf5;border:1px solid #d9efe2;border-radius:8px;padding:12px 14px}
-.anspaper{font-size:13px;color:#98a1ad;margin-top:10px}
-.rate{display:flex;gap:8px;margin-top:14px}
-.rate button{flex:1;border:0;border-radius:10px;padding:10px 0;font-size:14px;font-weight:600;cursor:pointer;color:#fff}
-.r-ok{background:var(--ok)}.r-mid{background:var(--mid)}.r-no{background:var(--no)}
-.rate .chosen{outline:3px solid rgba(0,0,0,.12)}
-.nav{display:flex;gap:8px;margin-top:14px}
-.nav button{flex:1;border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 0;font-size:14px;color:#555;cursor:pointer}
+.anslab{font-size:13.5px;color:var(--green);font-weight:700;margin-bottom:8px}
+.anstext{font-size:14.5px;line-height:1.9;color:#374151;white-space:pre-wrap;background:#f2faf4;border:1px solid #d7ecdf;border-radius:10px;padding:13px 15px;margin-bottom:10px}
+.anspaper{font-size:13px;color:#9aa3b0;margin-top:8px}
+.rate{display:flex;gap:9px;margin-top:16px}
+.rate button{flex:1;border:0;border-radius:12px;padding:12px 0;font-size:14.5px;font-weight:700;cursor:pointer;color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.12);transition:.16s}
+.rate button:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.16)}
+.rate button:active{transform:scale(.97)}
+.r-ok{background:linear-gradient(135deg,#34d399,#10b981)}
+.r-mid{background:linear-gradient(135deg,#fbbf24,#f59e0b)}
+.r-no{background:linear-gradient(135deg,#f87171,#ef4444)}
+.rate .chosen{outline:3px solid rgba(30,64,175,.25)}
+.nav{display:flex;gap:8px;margin-top:16px}
+.nav button{flex:1;border:1px solid var(--line);background:#fff;border-radius:12px;padding:11px 0;font-size:14px;color:#4b5563;cursor:pointer;transition:.15s}
+.nav button:hover:not(:disabled){background:#f3f6fb;border-color:#cbd5e1}
 .nav button:disabled{opacity:.4}
-.nav .jump{flex:1.2;display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.nav .jump{flex:1.2;display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
 .nav .jump input{flex:1;border:0;outline:0;padding:0 8px;font-size:14px;width:60px;text-align:center}
-.nav .jump button{border:0;border-left:1px solid var(--line);flex:.8;background:#eaf3ff;color:#1565c0}
-.bitem{background:var(--card);border-radius:12px;padding:14px 16px;margin-bottom:10px;box-shadow:0 1px 5px rgba(0,0,0,.05)}
+.nav .jump button{border:0;border-left:1px solid var(--line);flex:.8;background:#eaf1ff;color:#1d4ed8;font-weight:600}
+.bitem{background:var(--card);border-radius:14px;padding:14px 16px;margin-bottom:10px;box-shadow:0 2px 8px rgba(30,64,120,.05);border:1px solid #eef1f6;transition:.15s}
+.bitem:hover{border-color:#c7d7f5}
 .bhead{display:flex;justify-content:space-between;align-items:flex-start;cursor:pointer}
 .bq{font-size:14.5px;line-height:1.7;font-weight:600}
-.bmeta{font-size:11.5px;color:#98a1ad;white-space:nowrap;margin-left:8px}
+.bmeta{font-size:11.5px;color:#9aa3b0;white-space:nowrap;margin-left:8px}
 .bbody{display:none;margin-top:8px}
 .bitem.open .bbody{display:block}
-.bopt{font-size:13.5px;line-height:1.7;color:#444;margin:3px 0}
+.bopt{font-size:13.5px;line-height:1.7;color:#4b5563;margin:3px 0}
 .bans{margin-top:8px;font-size:13.5px;color:var(--green);font-weight:700}
-.banst{font-size:13.8px;line-height:1.8;color:#333;white-space:pre-wrap;background:#f4faf5;border-radius:8px;padding:10px 12px;margin-top:6px;font-weight:400}
-.tools{display:flex;gap:8px;margin:2px 0 12px}
-.tools input{flex:1;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px;outline:0;background:#fff}
-.tools button{border:0;border-radius:10px;background:#eaf3ff;color:#1565c0;padding:0 14px;font-size:13px;cursor:pointer}
-.empty{text-align:center;color:#98a1ad;padding:40px 0;font-size:14px}
-.reset{font-size:11.5px;background:none;border:none;color:rgba(255,255,255,.75);text-decoration:underline;cursor:pointer}
+.banst{font-size:13.8px;line-height:1.85;color:#374151;white-space:pre-wrap;background:#f2faf4;border-radius:10px;padding:10px 12px;margin-top:6px;font-weight:400}
+.tools{display:flex;gap:8px;margin:2px 0 14px}
+.tools input{flex:1;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:14px;outline:0;background:#fff;transition:.15s}
+.tools input:focus{border-color:#93c5fd;box-shadow:0 0 0 3px rgba(37,99,235,.1)}
+.tools button{border:0;border-radius:12px;background:#eaf1ff;color:#1d4ed8;padding:0 16px;font-size:13px;cursor:pointer;font-weight:600}
+.empty{text-align:center;color:#9aa3b0;padding:40px 0;font-size:14px}
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%) translateY(20px);background:rgba(17,24,39,.92);color:#fff;font-size:13.5px;padding:10px 20px;border-radius:999px;opacity:0;transition:.25s;z-index:50;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .foot{max-width:760px;margin:6px auto 30px;padding:0 14px;font-size:11.5px;color:#b6bcc4;text-align:center}
 </style></head><body>
 <header>
-  <div class="htop"><h1>习概题库 · 在线刷题</h1><button class="reset" onclick="resetAll()">重置进度</button></div>
+  <div class="htop"><h1>习概题库 · 在线刷题</h1><div class="hbtns"><button class="backbtn" id="backBtn" onclick="goBack()" title="返回上一题">↩ 上一题</button><button class="reset" onclick="resetAll()">重置进度</button></div></div>
   <div class="prog" id="progText"></div>
   <div class="bar"><i id="progBar"></i></div>
   <div class="modesw">
@@ -109,7 +128,26 @@ function renderFilters(){
   }).join('');
 }
 function setFilter(t){ state.filter=t; state.pos=0; save(); renderFilters(); if(state.mode==='practice') render(); else renderBrowse(); }
+function showToast(msg){
+  let el = document.getElementById('toastEl');
+  if(!el){ el = document.createElement('div'); el.id='toastEl'; el.className='toast'; document.body.appendChild(el); }
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(window._toastT); window._toastT = setTimeout(function(){ el.classList.remove('show'); }, 1100);
+}
+function rateAndNext(v){
+  const d = window.DATA_AT_POS; if(!d) return;
+  setRating(d, v);
+  const arr = filtered();
+  const label = ['会了','模糊','不会'][v];
+  if(state.pos >= arr.length-1){ showToast('已标记：'+label+' ｜ 已是最后一题'); render(); }
+  else {
+    showToast('已标记：'+label+' ✓');
+    setTimeout(function(){ state.pos += 1; sel = {}; revealed = {}; save(); render(); }, 300);
+  }
+}
+function goBack(){ if(state.mode==='practice'){ move(-1); } }
 function setMode(m){ state.mode=m; save();
+  const bb = document.getElementById('backBtn'); if(bb) bb.style.display = (m==='practice'?'':'none');
   document.getElementById('m-practice').classList.toggle('on', m==='practice');
   document.getElementById('m-browse').classList.toggle('on', m==='browse');
   render();
@@ -185,7 +223,7 @@ function renderPractice(){
     if(!shown) inner += `<div class="nav"><button onclick="reveal('${d.no}')">显示参考答案</button></div>`;
   }
   inner += `<div class="rate">` + [0,1,2].map(v=>
-    `<button class="${rateCls[v]} ${r===v?'chosen':''}" onclick="setRating(DATA_AT_POS, ${v})">${['😊 会了','🤔 模糊','😵 不会'][v]}</button>`).join('') + `</div>`;
+    `<button class="${rateCls[v]} ${r===v?'chosen':''}" onclick="rateAndNext(${v})">${['😊 会了','🤔 模糊','😵 不会'][v]}</button>`).join('') + `</div>`;
   inner += `<div class="nav">
     <button ${state.pos<=0?'disabled':''} onclick="move(-1)">上一题</button>
     <div class="jump"><input id="jumpInput" type="number" min="1" max="${arr.length}" placeholder="${state.pos+1}"><button onclick="jumpTo()">跳转</button></div>
