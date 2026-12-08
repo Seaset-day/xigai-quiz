@@ -115,8 +115,8 @@ function markWrong(d){
   state.ratings[d.no] = {v:2, t:Date.now()};
   save(); updateProg(); showToast('答错，已加入错题本 ✘');
 }
-function ratingOf(d){ return state.ratings[d.no] || -1; }
-function setRating(d, v){ state.ratings[d.no]=v; save(); updateProg(); if(state.mode==='practice') render(); else renderBrowse(); }
+function ratingOf(d){ const r = state.ratings[d.no]; if(r==null) return -1; return (typeof r==='number') ? r : r.v; }
+function setRating(d, v){ state.ratings[d.no]={v:v, t:Date.now()}; save(); updateProg(); if(state.mode==='practice') render(); else renderBrowse(); }
 function updateProg(){
   const arr = filtered();
   let ok=0, mid=0, no=0;
