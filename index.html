@@ -241,7 +241,18 @@ let revealed = {}; // no -> bool
 function renderPractice(){
   const arr = filtered();
   const main = document.getElementById('main');
-  if(!arr.length){ main.innerHTML = '<div class="empty">该分类下暂无题目</div>'; return; }
+  if(!arr.length){
+    if(state.filter==='今日复习'){
+      main.innerHTML = `<div class="card"><div style="text-align:center;padding:34px 12px">
+        <div style="font-size:46px">🎉</div>
+        <div style="font-size:17px;font-weight:800;margin:12px 0 8px;color:#f5f5f5">今日复习完成！</div>
+        <div style="font-size:13.5px;color:var(--txt2);line-height:1.9">答错的题已安排到<b style="color:var(--accent-l)">明天</b>再见面<br>明天打开页面，这里会等你～</div>
+        <div class="nav" style="margin-top:20px"><button onclick="setFilter('全部')">返回全部题库</button></div>
+      </div></div>`;
+      window.scrollTo(0,0); return;
+    }
+    main.innerHTML = '<div class="empty">该分类下暂无题目</div>'; return;
+  }
   if(state.pos >= arr.length) state.pos = arr.length-1;
   if(state.pos < 0) state.pos = 0;
   const d = arr[state.pos];
