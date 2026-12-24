@@ -245,6 +245,8 @@ function rateAndNext(v){
     msg = '🎉 连续两次会了，已移出错题本';
   } else if(res.firstPass){
     requeue(d); msg = '第一次会了 ✓ 稍后再确认一次';
+  } else if(v===0){
+    msg = '已标记：会了 ✓';
   } else {
     if(!requeuedOcc[d.no]){ requeue(d); requeuedOcc[d.no] = true; }
     msg = '已标记：'+label+' ✘ 明天/稍后再见';
