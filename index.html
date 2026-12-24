@@ -144,7 +144,7 @@ const DATA = [{"no":1,"type":"单选","q":"下列关于发展文化产业说法�
 const REMAP = {"306":203,"660":791,"758":690,"810":780};
 const TYPES = ['全部','今日复习','单选','多选','判断','论述','错题本'];
 const LS_KEY = 'xigai_quiz_v1';
-let state = {mode:'practice', filter:'全部', pos:0, ratings:{}, streak:{}, nb:{}, lw:{}};
+let state = {mode:'practice', filter:'全部', pos:0, ratings:{}, streak:{}, nb:{}, lw:{}, recon:{}};
 try{ const s = JSON.parse(localStorage.getItem(LS_KEY)); if(s){ state = Object.assign(state, s); } }catch(e){}
 try{
   for(const no of Object.keys(state.ratings)){
@@ -242,25 +242,29 @@ function rateAndNext(v){
   const res = applyRating(d, v);
   const label = ['会了','模糊','不会'][v];
   let msg;
+  const rc = res.recon || 0;
   if(state.filter==='错题本'){
-    if(v===0){
+    if(res.mastered){
       for(let i=queue.length-1; i>state.pos; i--){ if(queue[i] && queue[i].no===d.no) queue.splice(i,1); }
-      msg = '✓ 答对了，已移出错题本';
+      msg = '🎉 连续两次答对，已移出错题本';
     } else {
       if(queue.slice(state.pos+1).every(function(x){return x.no!==d.no;})) requeue(d);
-      msg = '✘ 答错，保留在错题本，几题后再现';
+      msg = '✘ 答错，保留在错题本，几题后再现（还需连对2次）';
     }
   } else {
     if(v===1 || v===2){
       if(queue.slice(state.pos+1).every(function(x){return x.no!==d.no;})) requeue(d);
       msg = (v===2 ? '答错' : '模糊') + '，已加入错题本 ✘ 几题后再现';
+    } else if(rc >= 1){
+      msg = '✓ 第' + rc + '次答对，稍后再确认一次';
+      if(queue.slice(state.pos+1).every(function(x){return x.no!==d.no;})) requeue(d);
     } else {
-      msg = res.wasNb ? '已标记：会了 ✓（错题本中保留）' : '已标记：会了 ✓';
+      msg = '已标记：会了 ✓';
     }
   }
   showToast(msg);
   state.pos = Math.min(state.pos+1, Math.max(queue.length-1, 0));
-  sel = {}; revealed = {}; optOrder = {}; requeuedOcc = {}; save(); render();
+  sel = {}; revealed = {}; optOrder = {}; save(); render();
 }
 function goBack(){ if(state.mode==='practice'){ move(-1); } }
 function setMode(m){ state.mode=m; save();
