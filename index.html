@@ -144,8 +144,15 @@ const DATA = [{"no":1,"type":"单选","q":"下列关于发展文化产业说法�
 const REMAP = {"306":203,"660":791,"758":690,"810":780};
 const TYPES = ['全部','今日复习','单选','多选','判断','论述','错题本'];
 const LS_KEY = 'xigai_quiz_v1';
-let state = {mode:'practice', filter:'全部', pos:0, ratings:{}, streak:{}, nb:{}};
+let state = {mode:'practice', filter:'全部', pos:0, ratings:{}, streak:{}, nb:{}, lw:{}};
 try{ const s = JSON.parse(localStorage.getItem(LS_KEY)); if(s){ state = Object.assign(state, s); } }catch(e){}
+try{
+  for(const no of Object.keys(state.ratings)){
+    const r = state.ratings[no];
+    const v = (typeof r==='number') ? r : r.v;
+    if((v===1 || v===2) && state.nb[no]==null){ state.nb[no]=1; }
+  }
+}catch(e){}
 try{
   for(const kk of Object.keys(REMAP)){
     const to = REMAP[kk];
@@ -166,46 +173,41 @@ function filtered(){
   return arr;
 }
 function markWrong(d){
+  state.nb[d.no] = 1;
+  state.lw[d.no] = Date.now();
   state.ratings[d.no] = {v:2, t:Date.now()};
-  state.streak[d.no] = 0; state.nb[d.no] = 1;
-  if(!requeuedOcc[d.no]){ requeue(d); requeuedOcc[d.no] = true; }
-  save(); updateProg(); showToast('答错，已加入错题本 ✘ 稍后会重现');
+  if(queue && queue.slice(state.pos+1).every(x=>x.no!==d.no)) requeue(d);
+  save(); updateProg(); showToast('答错，已加入错题本 ✘ 几题后再现');
 }
 function streakOf(no){ return state.streak[no]||0; }
-function inNb(no){ const r = state.ratings[no]; if(r==null) return false; const v=(typeof r==='number')?r:r.v; return v===1||v===2; }
+function inNb(no){ return state.nb[no]===1; }
 function requeue(d){
   const at = Math.min(queue.length, state.pos + 3 + Math.floor(Math.random()*3));
   queue.splice(at, 0, d);
 }
 function applyRating(d, v){
   const no = d.no;
-  const st = streakOf(no);
+  const nbMode = (state.filter==='错题本');
+  let mastered = false;
   const wasNb = inNb(no);
-  let mastered = false, firstPass = false, v2 = v;
-  if(v===0){
-    const ns = st + 1;
-    state.streak[no] = ns;
-    if(wasNb && ns >= 2){ mastered = true; state.nb[no] = 0; }
-    else if(wasNb){ firstPass = true; v2 = 2; }
-    else { state.streak[no] = 2; v2 = 0; }
-  } else {
-    state.streak[no] = 0;
+  if(nbMode){
+    if(v===0){ state.nb[no] = 0; mastered = true; }
+    else { state.nb[no] = 1; }
+  } else if(v===1 || v===2){
     state.nb[no] = 1;
-    v2 = v;
+    state.lw[no] = Date.now();
   }
-  state.ratings[no] = {v: v2, t: Date.now()};
+  state.ratings[no] = {v: v, t: Date.now()};
   save(); updateProg();
-  return {mastered: mastered, firstPass: firstPass};
+  return {mastered: mastered, wasNb: wasNb};
 }
 function ratingOf(d){ const r = state.ratings[d.no]; if(r==null) return -1; return (typeof r==='number') ? r : r.v; }
 function rawRating(no){ const r = state.ratings[no]; if(r==null) return null; return (typeof r==='number') ? {v:r, t:Date.now()} : r; }
 function dayNum(ms){ const d = new Date(ms); return d.getFullYear()*10000 + (d.getMonth()+1)*100 + d.getDate(); }
 function isDueToday(d){
-  const r = rawRating(d.no); if(!r) return false;
-  const st = streakOf(d.no);
-  if(r.v===1 || r.v===2){ return dayNum(r.t + 86400000) <= dayNum(Date.now()); }
-  if(r.v===0 && st===1){ return dayNum(r.t) < dayNum(Date.now()); }
-  return false;
+  if(!inNb(d.no)) return false;
+  const lw = state.lw[d.no]||0;
+  return dayNum(lw) < dayNum(Date.now());
 }
 function setRating(d, v){ state.ratings[d.no]={v:v, t:Date.now()}; save(); updateProg(); if(state.mode==='practice') render(); else renderBrowse(); }
 function updateProg(){
@@ -223,7 +225,7 @@ function renderFilters(){
     let n;
     if(t==='全部') n = DATA.length;
     else if(t==='今日复习') n = DATA.filter(isDueToday).length;
-    else if(t==='错题本') n = DATA.filter(d=>ratingOf(d)===2).length;
+    else if(t==='错题本') n = DATA.filter(d=>state.nb[d.no]===1).length;
     else n = DATA.filter(d=>d.type===t).length;
     return `<div class="chip ${state.filter===t?'on':''} ${t==='今日复习'&&n>0?'due':''}" onclick="setFilter('${t}')">${t} ${n}</div>`;
   }).join('');
@@ -240,20 +242,25 @@ function rateAndNext(v){
   const res = applyRating(d, v);
   const label = ['会了','模糊','不会'][v];
   let msg;
-  if(res.mastered){
-    for(let i=queue.length-1; i>state.pos; i--){ if(queue[i] && queue[i].no===d.no) queue.splice(i,1); }
-    msg = '🎉 连续两次会了，已移出错题本';
-  } else if(res.firstPass){
-    requeue(d); msg = '第一次会了 ✓ 稍后再确认一次';
-  } else if(v===0){
-    msg = '已标记：会了 ✓';
+  if(state.filter==='错题本'){
+    if(v===0){
+      for(let i=queue.length-1; i>state.pos; i--){ if(queue[i] && queue[i].no===d.no) queue.splice(i,1); }
+      msg = '✓ 答对了，已移出错题本';
+    } else {
+      if(queue.slice(state.pos+1).every(function(x){return x.no!==d.no;})) requeue(d);
+      msg = '✘ 答错，保留在错题本，几题后再现';
+    }
   } else {
-    if(!requeuedOcc[d.no]){ requeue(d); requeuedOcc[d.no] = true; }
-    msg = '已标记：'+label+' ✘ 明天/稍后再见';
+    if(v===1 || v===2){
+      if(queue.slice(state.pos+1).every(function(x){return x.no!==d.no;})) requeue(d);
+      msg = (v===2 ? '答错' : '模糊') + '，已加入错题本 ✘ 几题后再现';
+    } else {
+      msg = res.wasNb ? '已标记：会了 ✓（错题本中保留）' : '已标记：会了 ✓';
+    }
   }
   showToast(msg);
   state.pos = Math.min(state.pos+1, Math.max(queue.length-1, 0));
-  sel = {}; revealed = {}; optOrder = {}; save(); render();
+  sel = {}; revealed = {}; optOrder = {}; requeuedOcc = {}; save(); render();
 }
 function goBack(){ if(state.mode==='practice'){ move(-1); } }
 function setMode(m){ state.mode=m; save();
@@ -312,10 +319,10 @@ function renderPractice(){
   let inner = `<div class="card">`;
   inner += `<div><span class="tbadge t-${d.type}">${d.type}</span><span class="qno">#${d.type==='论述'? '论'+(d.no-900): d.no} · ${d.papers||''}</span></div>`;
   if(state.filter==='错题本'){
-    inner += `<div class="pstat">📖 错题本重练：共 <b>${arr.length}</b> 题。错题需<b>连续两次</b>点「会了」才会移出；第一次会了后会在几题后再出现一次；答错/模糊保留并稍后再现。</div>`;
+    inner += `<div class="pstat">📖 错题本重练：共 <b>${arr.length}</b> 题。答对即移出错题本；答错保留并在几题后再现。</div>`;
   }
   if(state.filter==='今日复习'){
-    inner += `<div class="pstat">📅 今日复习：共 <b>${arr.length}</b> 题（之前答错/模糊的）。答对移出；答错/模糊明天再见面 👋</div>`;
+    inner += `<div class="pstat">📅 今日复习：共 <b>${arr.length}</b> 题（昨天及之前答错、之后没答对过的）。答对移出今日复习；答错明天再见面 👋</div>`;
   }
   if(d.type==='论述'){
     (d.mats||[]).forEach(m=>{ inner += `<div class="qmat">${esc(m).replace(/【(材料\d)】/g,'<b>【$1】</b>')}</div>`; });
@@ -464,7 +471,7 @@ function setRatingById(no, v){ const d = DATA.find(x=>x.no==no); setRating(d, v)
 
 function resetAll(){
   if(!confirm('确定清空所有刷题记录（会了/模糊/不会）吗？')) return;
-  state.ratings = {}; state.streak = {}; state.nb = {}; state.pos = 0; requeuedOcc = {}; save(); render();
+  state.ratings = {}; state.streak = {}; state.nb = {}; state.lw = {}; state.pos = 0; requeuedOcc = {}; save(); render();
 }
 function gateSetup(){
   let done = false;
