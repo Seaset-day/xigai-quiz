@@ -144,7 +144,7 @@ const DATA = [{"no":1,"type":"单选","q":"下列关于发展文化产业说法�
 const REMAP = {"306":203,"660":791,"758":690,"810":780};
 const TYPES = ['全部','今日复习','单选','多选','判断','论述','错题本'];
 const LS_KEY = 'xigai_quiz_v1';
-let state = {mode:'practice', filter:'全部', pos:0, ratings:{}};
+let state = {mode:'practice', filter:'全部', pos:0, ratings:{}, streak:{}, nb:{}};
 try{ const s = JSON.parse(localStorage.getItem(LS_KEY)); if(s){ state = Object.assign(state, s); } }catch(e){}
 try{
   for(const kk of Object.keys(REMAP)){
@@ -167,15 +167,45 @@ function filtered(){
 }
 function markWrong(d){
   state.ratings[d.no] = {v:2, t:Date.now()};
-  save(); updateProg(); showToast('答错，已加入错题本 ✘');
+  state.streak[d.no] = 0; state.nb[d.no] = 1;
+  if(!requeuedOcc[d.no]){ requeue(d); requeuedOcc[d.no] = true; }
+  save(); updateProg(); showToast('答错，已加入错题本 ✘ 稍后会重现');
+}
+function streakOf(no){ return state.streak[no]||0; }
+function inNb(no){ const r = state.ratings[no]; if(r==null) return false; const v=(typeof r==='number')?r:r.v; return v===1||v===2; }
+function requeue(d){
+  const at = Math.min(queue.length, state.pos + 3 + Math.floor(Math.random()*3));
+  queue.splice(at, 0, d);
+}
+function applyRating(d, v){
+  const no = d.no;
+  const st = streakOf(no);
+  const wasNb = inNb(no);
+  let mastered = false, firstPass = false, v2 = v;
+  if(v===0){
+    const ns = st + 1;
+    state.streak[no] = ns;
+    if(wasNb && ns >= 2){ mastered = true; state.nb[no] = 0; }
+    else if(wasNb){ firstPass = true; v2 = 2; }
+    else { state.streak[no] = 2; v2 = 0; }
+  } else {
+    state.streak[no] = 0;
+    state.nb[no] = 1;
+    v2 = v;
+  }
+  state.ratings[no] = {v: v2, t: Date.now()};
+  save(); updateProg();
+  return {mastered: mastered, firstPass: firstPass};
 }
 function ratingOf(d){ const r = state.ratings[d.no]; if(r==null) return -1; return (typeof r==='number') ? r : r.v; }
 function rawRating(no){ const r = state.ratings[no]; if(r==null) return null; return (typeof r==='number') ? {v:r, t:Date.now()} : r; }
 function dayNum(ms){ const d = new Date(ms); return d.getFullYear()*10000 + (d.getMonth()+1)*100 + d.getDate(); }
 function isDueToday(d){
   const r = rawRating(d.no); if(!r) return false;
-  if(r.v!==1 && r.v!==2) return false;
-  return dayNum(r.t + 86400000) <= dayNum(Date.now());
+  const st = streakOf(d.no);
+  if(r.v===1 || r.v===2){ return dayNum(r.t + 86400000) <= dayNum(Date.now()); }
+  if(r.v===0 && st===1){ return dayNum(r.t) < dayNum(Date.now()); }
+  return false;
 }
 function setRating(d, v){ state.ratings[d.no]={v:v, t:Date.now()}; save(); updateProg(); if(state.mode==='practice') render(); else renderBrowse(); }
 function updateProg(){
@@ -207,25 +237,21 @@ function showToast(msg){
 }
 function rateAndNext(v){
   const d = window.DATA_AT_POS; if(!d) return;
-  setRating(d, v);
+  const res = applyRating(d, v);
   const label = ['会了','模糊','不会'][v];
-  const arr = filtered();
-  const stillIn = arr.some(x=>x.no===d.no);
-  let nextPos, msg;
-  if(stillIn){
-    const idx = arr.findIndex(x=>x.no===d.no);
-    if(idx >= arr.length-1){ nextPos = idx; msg = '已标记：'+label+' ｜ 已是最后一题'; }
-    else { nextPos = idx + 1; msg = '已标记：'+label+' ✓'; }
+  let msg;
+  if(res.mastered){
+    for(let i=queue.length-1; i>state.pos; i--){ if(queue[i] && queue[i].no===d.no) queue.splice(i,1); }
+    msg = '🎉 连续两次会了，已移出错题本';
+  } else if(res.firstPass){
+    requeue(d); msg = '第一次会了 ✓ 稍后再确认一次';
   } else {
-    nextPos = Math.min(Math.max(state.pos, 0), Math.max(0, arr.length-1));
-    if(state.filter==='今日复习'){
-      msg = arr.length ? (v===0 ? '答对了，复习完成 ✓' : '已标记，明天再见面 👋') : '今日复习完成 🎉';
-    } else {
-      msg = arr.length ? '已掌握，移出错题本 ✓' : '错题本已清空 🎉';
-    }
+    if(!requeuedOcc[d.no]){ requeue(d); requeuedOcc[d.no] = true; }
+    msg = '已标记：'+label+' ✘ 明天/稍后再见';
   }
   showToast(msg);
-  state.pos = nextPos; sel = {}; revealed = {}; optOrder = {}; save(); render();
+  state.pos = Math.min(state.pos+1, Math.max(queue.length-1, 0));
+  sel = {}; revealed = {}; optOrder = {}; save(); render();
 }
 function goBack(){ if(state.mode==='practice'){ move(-1); } }
 function setMode(m){ state.mode=m; save();
@@ -238,6 +264,9 @@ function render(){ updateProg(); renderFilters(); if(state.mode==='practice') re
 
 /* ---------- 刷题模式 ---------- */
 let sel = {};      // no -> [选中的原始字母]
+let queue = null;      // 本次刷题队列(含错题重现的副本)
+let queueFor = null;   // 队列对应的分类
+let requeuedOcc = {};  // 本次出现是否已安排重现
 let optOrder = {}; // no -> 乱序后的展示模型(每次进入题目重新打乱)
 function dispModel(d){
   if(optOrder[d.no]) return optOrder[d.no];
@@ -254,7 +283,11 @@ function ansDisp(d){
 }
 let revealed = {}; // no -> bool
 function renderPractice(){
-  const arr = filtered();
+  if(queue===null || queueFor!==state.filter){
+    queue = filtered().slice(); queueFor = state.filter;
+    if(state.pos >= queue.length) state.pos = 0;
+  }
+  const arr = queue;
   const main = document.getElementById('main');
   if(!arr.length){
     if(state.filter==='今日复习'){
@@ -277,10 +310,10 @@ function renderPractice(){
   let inner = `<div class="card">`;
   inner += `<div><span class="tbadge t-${d.type}">${d.type}</span><span class="qno">#${d.type==='论述'? '论'+(d.no-900): d.no} · ${d.papers||''}</span></div>`;
   if(state.filter==='错题本'){
-    inner += `<div class="pstat">📖 错题本重练：共 <b>${arr.length}</b> 题。答对并点「会了」即可移出错题本；点「模糊/不会」保留。</div>`;
+    inner += `<div class="pstat">📖 错题本重练：共 <b>${arr.length}</b> 题。错题需<b>连续两次</b>点「会了」才会移出；第一次会了后会在几题后再出现一次；答错/模糊保留并稍后再现。</div>`;
   }
   if(state.filter==='今日复习'){
-    inner += `<div class="pstat">📅 今日复习：共 <b>${arr.length}</b> 题（之前答错/模糊的）。答对移出；答错明天再见 👋</div>`;
+    inner += `<div class="pstat">📅 今日复习：共 <b>${arr.length}</b> 题（之前答错/模糊的）。答对移出；答错/模糊明天再见面 👋</div>`;
   }
   if(d.type==='论述'){
     (d.mats||[]).forEach(m=>{ inner += `<div class="qmat">${esc(m).replace(/【(材料\d)】/g,'<b>【$1】</b>')}</div>`; });
@@ -377,11 +410,11 @@ function pickJudge(no, L){
   render();
 }
 function reveal(no){ revealed[no]=true; render(); }
-function move(dv){ state.pos += dv; sel={}; revealed={}; optOrder={}; save(); render(); }
+function move(dv){ state.pos += dv; sel={}; revealed={}; optOrder={}; requeuedOcc={}; save(); render(); }
 function jumpTo(){
   const v = parseInt(document.getElementById('jumpInput').value);
   const arr = filtered();
-  if(v>=1 && v<=arr.length){ state.pos = v-1; sel={}; revealed={}; optOrder={}; save(); render(); }
+  if(v>=1 && v<=queue.length){ state.pos = v-1; sel={}; revealed={}; optOrder={}; requeuedOcc={}; save(); render(); }
 }
 
 /* ---------- 浏览模式 ---------- */
@@ -429,7 +462,7 @@ function setRatingById(no, v){ const d = DATA.find(x=>x.no==no); setRating(d, v)
 
 function resetAll(){
   if(!confirm('确定清空所有刷题记录（会了/模糊/不会）吗？')) return;
-  state.ratings = {}; state.pos = 0; save(); render();
+  state.ratings = {}; state.streak = {}; state.nb = {}; state.pos = 0; requeuedOcc = {}; save(); render();
 }
 function gateSetup(){
   let done = false;
