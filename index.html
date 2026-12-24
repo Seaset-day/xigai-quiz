@@ -115,7 +115,7 @@ header{position:sticky;top:0;z-index:20;background:var(--bg);color:#fff;padding:
   </div>
 </div>
 <header>
-  <div class="htop"><h1>习概题库 · <em>在线刷题</em> <small style="font-size:11px;opacity:.65;font-weight:500">v2.1</small></h1><div class="hbtns"><button class="backbtn" id="docBtn" onclick="downloadDoc()" title="下载《复习总结》Word 文档">📄 总结</button><button class="backbtn" id="backBtn" onclick="goBack()" title="返回上一题">↩ 上一题</button><button class="reset" onclick="resetAll()">重置进度</button></div></div>
+  <div class="htop"><h1>习概题库 · <em>在线刷题</em> <small style="font-size:11px;opacity:.65;font-weight:500">v2.2</small></h1><div class="hbtns"><button class="backbtn" id="docBtn" onclick="downloadDoc()" title="下载《复习总结》Word 文档">📄 总结</button><button class="backbtn" id="backBtn" onclick="goBack()" title="返回上一题">↩ 上一题</button><button class="reset" onclick="resetAll()">重置进度</button></div></div>
   <div class="prog" id="progText"></div>
   <div class="bar"><i id="progBar"></i></div>
   <div class="modesw">
@@ -235,7 +235,7 @@ function renderFilters(){
     return `<div class="chip ${state.filter===t?'on':''} ${t==='今日复习'&&n>0?'due':''}" onclick="setFilter('${t}')">${t} ${n}</div>`;
   }).join('');
 }
-function setFilter(t){ state.filter=t; state.pos=0; roundDone=false; save(); renderFilters(); if(state.mode==='practice') render(); else renderBrowse(); }
+function setFilter(t){ state.filter=t; state.pos=0; roundDone=false; reviewingCompleted=false; save(); renderFilters(); if(state.mode==='practice') render(); else renderBrowse(); }
 function showToast(msg){
   let el = document.getElementById('toastEl');
   if(!el){ el = document.createElement('div'); el.id='toastEl'; el.className='toast'; document.body.appendChild(el); }
@@ -244,6 +244,7 @@ function showToast(msg){
 }
 function rateAndNext(v){
   const d = window.DATA_AT_POS; if(!d) return;
+  const wasUnrated = (ratingOf(d) === -1);
   const res = applyRating(d, v);
   const label = ['会了','模糊','不会'][v];
   let msg;
@@ -270,8 +271,12 @@ function rateAndNext(v){
       msg = '已标记：会了 ✓';
     }
   }
+  const isMainCat = (state.filter !== '错题本' && state.filter !== '今日复习');
   const nextPos = state.pos + 1;
-  if(nextPos < queue.length){
+  if(isMainCat && wasUnrated && filtered().length > 0 && filtered().every(function(x){ return ratingOf(x) !== -1; })){
+    roundDone = true;
+    reviewingCompleted = false;
+  } else if(nextPos < queue.length){
     state.pos = nextPos;
   } else {
     const unratedIdx = queue.findIndex(function(x){ return ratingOf(x) === -1; });
@@ -280,15 +285,26 @@ function rateAndNext(v){
       msg = '已自动跳回未刷题目，继续练习';
     } else {
       roundDone = true;
+      reviewingCompleted = false;
     }
   }
   showToast(msg);
   sel = {}; revealed = {}; optOrder = {}; save(); render();
 }
-function restartRound(){
-  roundDone = false; queue = null; state.pos = 0;
-  sel = {}; revealed = {}; optOrder = {}; save(); render();
+function startNewRound(){
+  const cat = state.filter;
+  const baseArr = filtered();
+  baseArr.forEach(function(x){ delete state.ratings[x.no]; });
+  roundDone = false; reviewingCompleted = false; queue = null; state.pos = 0;
+  sel = {}; revealed = {}; optOrder = {}; save();
+  showToast('已重置「' + cat + '」进度，开始新的一轮！（共 ' + baseArr.length + ' 题）');
+  render();
 }
+function reviewCurrentRound(){
+  reviewingCompleted = true; roundDone = false; queue = null; state.pos = 0;
+  sel = {}; revealed = {}; optOrder = {}; render();
+}
+function restartRound(){ startNewRound(); }
 function goBack(){ if(state.mode==='practice'){ move(-1); } }
 function setMode(m){ state.mode=m; save();
   const bb = document.getElementById('backBtn'); if(bb) bb.style.display = (m==='practice'?'':'none');
@@ -303,6 +319,7 @@ let sel = {};      // no -> [选中的原始字母]
 let queue = null;      // 本次刷题队列(含错题重现的副本)
 let queueFor = null;   // 队列对应的分类
 let roundDone = false; // 本轮队列是否已全部刷完
+let reviewingCompleted = false; // 用户在已完成分类中选择继续浏览/重刷
 let requeuedOcc = {};  // 本次出现是否已安排重现
 let optOrder = {}; // no -> 乱序后的展示模型(每次进入题目重新打乱)
 function dispModel(d){
@@ -331,21 +348,25 @@ function renderPractice(){
     const rest = shuffleArr(all.filter(function(x){ return ratingOf(x) !== -1; }));
     queue = unrated.concat(rest);
     queueFor = state.filter;
-    roundDone = false;
+    const isMainCat = (state.filter !== '错题本' && state.filter !== '今日复习');
+    roundDone = (isMainCat && !reviewingCompleted && all.length > 0 && unrated.length === 0);
     if(switched || state.pos >= queue.length) state.pos = 0;
   }
   const arr = queue;
   const main = document.getElementById('main');
   if(roundDone){
     const baseArr = filtered();
+    const isMainCat = (state.filter !== '错题本' && state.filter !== '今日复习');
     let ok=0, mid=0, no=0;
     baseArr.forEach(function(x){ const rv=ratingOf(x); if(rv===0)ok++; else if(rv===1)mid++; else if(rv===2)no++; });
     main.innerHTML = `<div class="card"><div style="text-align:center;padding:34px 12px">
       <div style="font-size:46px">🎉</div>
-      <div style="font-size:17px;font-weight:800;margin:12px 0 8px;color:#f5f5f5">本轮「${esc(state.filter)}」已刷完！</div>
-      <div style="font-size:13.5px;color:var(--txt2);line-height:1.9">共 ${baseArr.length} 题 ｜ 会 ${ok} · 模糊 ${mid} · 不会 ${no}</div>
-      <div class="nav" style="margin-top:20px;gap:10px;justify-content:center">
-        <button onclick="restartRound()">再来一轮（重新洗牌）</button>
+      <div style="font-size:18px;font-weight:800;margin:12px 0 8px;color:#f5f5f5">恭喜你！「${esc(state.filter)}」已经全部做完了！</div>
+      <div style="font-size:13.5px;color:var(--txt2);line-height:1.9">共 ${baseArr.length} 题 ｜ 会 ${ok} · 模糊 ${mid} · 不会 ${no} · 未刷 0</div>
+      ${isMainCat ? `<div style="font-size:12.5px;color:var(--txt2);margin-top:8px;opacity:.85">点击「开始新的一轮」仅重置「${esc(state.filter)}」的已刷标记，不影响其他题型和错题本。</div>` : ''}
+      <div class="nav" style="margin-top:20px;gap:10px;justify-content:center;flex-wrap:wrap">
+        <button style="background:var(--accent,#19b394);color:#0b1514;font-weight:700" onclick="startNewRound()">开始新的一轮（未刷 ${baseArr.length} 题）</button>
+        <button onclick="reviewCurrentRound()">继续重刷当前题目</button>
         <button onclick="setFilter('全部')">返回全部题库</button>
       </div>
     </div></div>`;
