@@ -115,7 +115,7 @@ header{position:sticky;top:0;z-index:20;background:var(--bg);color:#fff;padding:
   </div>
 </div>
 <header>
-  <div class="htop"><h1>习概题库 · <em>在线刷题</em></h1><div class="hbtns"><button class="backbtn" id="docBtn" onclick="downloadDoc()" title="下载《复习总结》Word 文档">📄 总结</button><button class="backbtn" id="backBtn" onclick="goBack()" title="返回上一题">↩ 上一题</button><button class="reset" onclick="resetAll()">重置进度</button></div></div>
+  <div class="htop"><h1>习概题库 · <em>在线刷题</em> <small style="font-size:11px;opacity:.65;font-weight:500">v2.1</small></h1><div class="hbtns"><button class="backbtn" id="docBtn" onclick="downloadDoc()" title="下载《复习总结》Word 文档">📄 总结</button><button class="backbtn" id="backBtn" onclick="goBack()" title="返回上一题">↩ 上一题</button><button class="reset" onclick="resetAll()">重置进度</button></div></div>
   <div class="prog" id="progText"></div>
   <div class="bar"><i id="progBar"></i></div>
   <div class="modesw">
@@ -221,7 +221,7 @@ function updateProg(){
   arr.forEach(d=>{ const r=ratingOf(d); if(r===0)ok++; else if(r===1)mid++; else if(r===2)no++; });
   const done = ok+mid+no;
   document.getElementById('progText').innerHTML =
-    `${state.filter}：共 ${arr.length} 题 ｜ <b style="color:#dff7ea">会 ${ok}</b> · 模糊 ${mid} · 不会 ${no} ｜ 已刷 ${done} 题`;
+    `${state.filter}：共 ${arr.length} 题 ｜ <b style="color:#dff7ea">会 ${ok}</b> · 模糊 ${mid} · 不会 ${no} · 未刷 ${Math.max(arr.length-done,0)} ｜ 已刷 ${done} 题`;
   document.getElementById('progBar').style.width = (arr.length? Math.round(ok/arr.length*100):0)+'%';
 }
 function renderFilters(){
@@ -319,11 +319,17 @@ function ansDisp(d){
   return d.ans.split('').map(function(o){ const it = m.find(function(x){return x.orig===o;}); return it?it.dl:o; }).join('');
 }
 let revealed = {}; // no -> bool
+function shuffleArr(a){
+  for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=a[i]; a[i]=a[j]; a[j]=t; }
+  return a;
+}
 function renderPractice(){
   if(queue===null || queueFor!==state.filter){
     const switched = (queueFor !== state.filter);
-    queue = filtered().slice();
-    for(let i=queue.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=queue[i]; queue[i]=queue[j]; queue[j]=t; }
+    const all = filtered().slice();
+    const unrated = shuffleArr(all.filter(function(x){ return ratingOf(x) === -1; }));
+    const rest = shuffleArr(all.filter(function(x){ return ratingOf(x) !== -1; }));
+    queue = unrated.concat(rest);
     queueFor = state.filter;
     roundDone = false;
     if(switched || state.pos >= queue.length) state.pos = 0;
