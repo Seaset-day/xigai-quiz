@@ -115,7 +115,7 @@ header{position:sticky;top:0;z-index:20;background:var(--bg);color:#fff;padding:
   </div>
 </div>
 <header>
-  <div class="htop"><h1>习概题库 · <em>在线刷题</em> <small style="font-size:11px;opacity:.65;font-weight:500">v2.4</small></h1><div class="hbtns"><button class="backbtn" id="docBtn" onclick="downloadDoc()" title="下载《复习总结》Word 文档">📄 总结</button><button class="backbtn" id="backBtn" onclick="goBack()" title="返回上一题">↩ 上一题</button><button class="reset" onclick="resetAll()">重置进度</button></div></div>
+  <div class="htop"><h1>习概题库 · <em>在线刷题</em> <small style="font-size:11px;opacity:.65;font-weight:500">v2.5</small></h1><div class="hbtns"><button class="backbtn" id="docBtn" onclick="downloadDoc()" title="下载《复习总结》Word 文档">📄 总结</button><button class="backbtn" id="backBtn" onclick="goBack()" title="返回上一题">↩ 上一题</button><button class="reset" onclick="resetAll()">重置进度</button></div></div>
   <div class="prog" id="progText"></div>
   <div class="bar"><i id="progBar"></i></div>
   <div class="modesw">
@@ -173,7 +173,9 @@ function filtered(){
   return arr;
 }
 function markWrong(d){
+  if (!state.recon) state.recon = {};
   state.nb[d.no] = 1;
+  state.recon[d.no] = 0;
   state.lw[d.no] = Date.now();
   state.ratings[d.no] = {v:2, t:Date.now()};
   if(queue && queue.slice(state.pos+1).every(x=>x.no!==d.no)) requeue(d);
@@ -188,11 +190,12 @@ function requeue(d){
 function applyRating(d, v){
   if (!state.recon) state.recon = {};
   const no = d.no;
+  const nbMode = (state.filter==='错题本');
   let mastered = false;
   const wasNb = inNb(no);
   let recon = state.recon[no] || 0;
   if(v===0){
-    if(recon > 0 || state.nb[no]===1){
+    if(nbMode && (recon > 0 || state.nb[no]===1)){
       recon += 1;
       if(recon >= 2){
         recon = 0; mastered = true; state.nb[no] = 0;
@@ -264,9 +267,8 @@ function rateAndNext(v){
     if(v===1 || v===2){
       if(queue.slice(state.pos+1).every(function(x){return x.no!==d.no;})) requeue(d);
       msg = (v===2 ? '答错' : '模糊') + '，已加入错题本 ✘ 几题后再现';
-    } else if(rc >= 1){
-      msg = '✓ 第' + rc + '次答对，稍后再确认一次';
-      if(queue.slice(state.pos+1).every(function(x){return x.no!==d.no;})) requeue(d);
+    } else if(res.wasNb){
+      msg = '已标记：会了 ✓（仍在错题本，需在错题本答对移出）';
     } else {
       msg = '已标记：会了 ✓';
     }
