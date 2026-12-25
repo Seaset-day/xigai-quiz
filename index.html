@@ -115,7 +115,7 @@ header{position:sticky;top:0;z-index:20;background:var(--bg);color:#fff;padding:
   </div>
 </div>
 <header>
-  <div class="htop"><h1>习概题库 · <em>在线刷题</em> <small style="font-size:11px;opacity:.65;font-weight:500">v2.2</small></h1><div class="hbtns"><button class="backbtn" id="docBtn" onclick="downloadDoc()" title="下载《复习总结》Word 文档">📄 总结</button><button class="backbtn" id="backBtn" onclick="goBack()" title="返回上一题">↩ 上一题</button><button class="reset" onclick="resetAll()">重置进度</button></div></div>
+  <div class="htop"><h1>习概题库 · <em>在线刷题</em> <small style="font-size:11px;opacity:.65;font-weight:500">v2.3</small></h1><div class="hbtns"><button class="backbtn" id="docBtn" onclick="downloadDoc()" title="下载《复习总结》Word 文档">📄 总结</button><button class="backbtn" id="backBtn" onclick="goBack()" title="返回上一题">↩ 上一题</button><button class="reset" onclick="resetAll()">重置进度</button></div></div>
   <div class="prog" id="progText"></div>
   <div class="bar"><i id="progBar"></i></div>
   <div class="modesw">
@@ -325,7 +325,9 @@ let optOrder = {}; // no -> 乱序后的展示模型(每次进入题目重新打
 function dispModel(d){
   if(optOrder[d.no]) return optOrder[d.no];
   const Ls = Object.keys(d.opts);
-  for(let i=Ls.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=Ls[i]; Ls[i]=Ls[j]; Ls[j]=t; }
+  if(d.type!=='判断'){
+    for(let i=Ls.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=Ls[i]; Ls[i]=Ls[j]; Ls[j]=t; }
+  }
   const m = Ls.map(function(o,i){ return {dl:'ABCDEFG'[i], orig:o, text:d.opts[o]}; });
   optOrder[d.no] = m;
   return m;
